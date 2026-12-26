@@ -3,12 +3,25 @@ param(
 )
 $ErrorActionPreference = 'Continue'
 $root = Split-Path $PSScriptRoot -Parent
-if (-not $env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT = 'E:\AndroidSdk' }
+if (-not $env:ANDROID_SDK_ROOT) {
+    foreach ($candidate in @('C:\Android\Sdk', 'E:\AndroidSdk')) {
+        if (Test-Path (Join-Path $candidate 'platforms')) { $env:ANDROID_SDK_ROOT = $candidate; break }
+    }
+}
 $sdk = $env:ANDROID_SDK_ROOT
-$bt = Join-Path $sdk 'build-tools\37.0.0'
-$platformJar = Join-Path $sdk 'platforms\android-37.0\android.jar'
-if (-not (Test-Path $platformJar)) { $platformJar = Join-Path $sdk 'platforms\android-37\android.jar' }
-if (-not (Test-Path $platformJar)) { throw "Android platform jar not found under $sdk" }
+if (-not $sdk) { throw 'Set ANDROID_SDK_ROOT to an Android SDK directory' }
+$bt = $null
+foreach ($ver in @('37.0.0','36.1.0','36.0.0','35.0.0')) {
+    $candidate = Join-Path $sdk "build-tools\$ver"
+    if (Test-Path (Join-Path $candidate 'aapt2.exe')) { $bt = $candidate; break }
+}
+if (-not $bt) { throw "No supported build-tools found under $sdk" }
+$platformJar = $null
+foreach ($platform in @('android-37.0','android-37','android-36','android-35')) {
+    $candidate = Join-Path $sdk "platforms\$platform\android.jar"
+    if (Test-Path $candidate) { $platformJar = $candidate; break }
+}
+if (-not $platformJar) { throw "Android platform jar not found under $sdk" }
 $aapt2 = Join-Path $bt 'aapt2.exe'
 $aidl = Join-Path $bt 'aidl.exe'
 $d8 = Join-Path $bt 'd8.bat'
@@ -25,7 +38,7 @@ Write-Host '== [1/7] aapt2 compile'
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 
 Write-Host '== [2/7] aapt2 link'
-& $aapt2 link -o (Join-Path $out 'base.apk') -I $platformJar --manifest (Join-Path $root 'app\AndroidManifest.xml') --java (Join-Path $out 'gen') --min-sdk-version 34 --target-sdk-version 36 --version-code 1 --version-name '1.0.0' --auto-add-overlay (Join-Path $out 'res.zip')
+& $aapt2 link -o (Join-Path $out 'base.apk') -I $platformJar --manifest (Join-Path $root 'app\AndroidManifest.xml') --java (Join-Path $out 'gen') --min-sdk-version 34 --target-sdk-version 36 --version-code 2 --version-name '1.1.0' --auto-add-overlay (Join-Path $out 'res.zip')
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 Write-Host '== [3/7] aidl'
@@ -76,7 +89,7 @@ if (-not (Test-Path $ks)) {
     & keytool -genkeypair -keystore $ks -storepass $ksPass -keypass $ksPass -alias shadedeck -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=ShadeDeck, O=ShadeDeck, C=CN' 2>&1 | Out-File (Join-Path $out 'keytool.log') -Encoding UTF8
     if ($LASTEXITCODE -ne 0) { throw 'keytool failed' }
 }
-$final = Join-Path $root 'dist\ShadeDeck-v1.0.0.apk'
+$final = Join-Path $root 'dist\ShadeDeck-v1.1.0.apk'
 & $apksigner sign --ks $ks --ks-pass "pass:$ksPass" --key-pass "pass:$ksPass" --ks-key-alias shadedeck --min-sdk-version 34 --out $final (Join-Path $out 'aligned.apk')
 if ($LASTEXITCODE -ne 0) { throw 'apksigner sign failed' }
 & $apksigner verify --verbose --print-certs $final

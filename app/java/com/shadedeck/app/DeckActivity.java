@@ -12,8 +12,11 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.animation.LinearInterpolator;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -39,7 +42,9 @@ public final class DeckActivity extends Activity implements DeckController.Liste
 
     private final List<CardBinding> cards = new ArrayList<>();
     private DeckController controller;
+    private FrameLayout frame;
     private LinearLayout column;
+    private FrameLayout fullscreenRoot;
     private TextView statusPill;
     private TextView statusDetail;
     private FrameLayout gridWrap;
@@ -47,6 +52,8 @@ public final class DeckActivity extends Activity implements DeckController.Liste
     private String lastSignature;
     private boolean askedPermission;
     private boolean organizing;
+    private boolean showingFullscreen;
+    private int fullscreenId = -1;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -54,8 +61,20 @@ public final class DeckActivity extends Activity implements DeckController.Liste
         controller = DeckController.get(this);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        getWindow().setDecorFitsSystemWindows(false);
+        // Keyboard fix: a focusable deck window makes each real touch on the
+        // mirror (even when it lands on a guest soft key) set window focus
+        // back to the main display, so the virtual display's local IME is
+        // dismissed after one key. NOT_FOCUSABLE still receives touches but
+        // no longer competes with the guest display for window/IME focus.
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(buildFrame());
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> {
+                    if (showingFullscreen) exitFullscreen();
+                    else finish();
+                });
         if (!controller.isEnabled()) controller.setEnabled(true);
         else DeckService.start(this);
         controller.bindIfPossible();
@@ -95,13 +114,18 @@ public final class DeckActivity extends Activity implements DeckController.Liste
     }
 
     private View buildFrame() {
-        FrameLayout frame = new FrameLayout(this);
+        frame = new FrameLayout(this);
         frame.addView(new DeckBackgroundView(this), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         column = Ui.vertical(this);
         frame.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         Ui.setInsetsPadding(column, Ui.dp(this, 11), Ui.dp(this, 6), Ui.dp(this, 11), Ui.dp(this, 8));
+        fullscreenRoot = new FrameLayout(this);
+        fullscreenRoot.setBackgroundColor(Color.BLACK);
+        fullscreenRoot.setVisibility(View.GONE);
+        frame.addView(fullscreenRoot, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         return frame;
     }
 
@@ -112,11 +136,18 @@ public final class DeckActivity extends Activity implements DeckController.Liste
         List<DeckEntry> entries = controller.entries();
         for (DeckEntry e : entries) b.append(e.id).append(':').append(e.pkg).append(':').append(e.label).append(';');
         if (controller.layout() == DeckStore.LAYOUT_FILL) b.append("focus=").append(controller.focusId());
+        b.append("|fs=").append(showingFullscreen ? fullscreenId : -1);
         return b.toString();
     }
 
     private void refreshAll(boolean force) {
         if (column == null) return;
+        if (showingFullscreen && !controller.isEnabled()) {
+            showingFullscreen = false;
+            fullscreenId = -1;
+            setFullscreenSystemUi(false);
+            lastSignature = null;
+        }
         String sig = signature();
         boolean rebuild = force || !sig.equals(lastSignature);
         if (rebuild) {
@@ -132,7 +163,13 @@ public final class DeckActivity extends Activity implements DeckController.Liste
     }
 
     private void rebuild() {
-        int savedGridTop = deckGrid == null ? 0 : deckGrid.getTop();
+        if (showingFullscreen) {
+            rebuildFullscreen();
+            return;
+        }
+        fullscreenRoot.removeAllViews();
+        fullscreenRoot.setVisibility(View.GONE);
+        column.setVisibility(View.VISIBLE);
         column.removeAllViews();
         cards.clear();
         deckGrid = null;
@@ -146,6 +183,143 @@ public final class DeckActivity extends Activity implements DeckController.Liste
         if (controller.layout() == DeckStore.LAYOUT_FILL && controller.entries().size() > 1) addFocusChips();
         addGridArea();
         addFooter();
+    }
+
+    private void rebuildFullscreen() {
+        column.setVisibility(View.GONE);
+        column.removeAllViews();
+        cards.clear();
+        deckGrid = null;
+        gridWrap = null;
+        statusPill = null;
+        statusDetail = null;
+        fullscreenRoot.removeAllViews();
+        fullscreenRoot.setVisibility(View.VISIBLE);
+
+        DeckEntry target = null;
+        for (DeckEntry e : controller.entries()) {
+            if (e.id == fullscreenId) {
+                target = e;
+                break;
+            }
+        }
+        if (target == null) {
+            showingFullscreen = false;
+            fullscreenId = -1;
+            setFullscreenSystemUi(false);
+            lastSignature = null;
+            refreshAll(true);
+            return;
+        }
+        View card = buildCard(target, -1, true);
+        fullscreenRoot.addView(card, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        addFloatingHandle(fullscreenRoot);
+        setFullscreenSystemUi(true);
+    }
+
+    private void enterFullscreen(int id) {
+        if (showingFullscreen || id < 0) return;
+        boolean found = false;
+        for (DeckEntry e : controller.entries()) {
+            if (e.id == id) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) return;
+        controller.setFocus(id);
+        showingFullscreen = true;
+        fullscreenId = id;
+        lastSignature = null;
+        refreshAll(true);
+        Toast.makeText(this, "已进入全屏 · 点击右侧悬浮球退出，长按可拖动", Toast.LENGTH_SHORT).show();
+    }
+
+    private void exitFullscreen() {
+        if (!showingFullscreen) return;
+        showingFullscreen = false;
+        fullscreenId = -1;
+        lastSignature = null;
+        setFullscreenSystemUi(false);
+        refreshAll(true);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (showingFullscreen) {
+            exitFullscreen();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void setFullscreenSystemUi(boolean fullscreen) {
+        WindowInsetsController controller = getWindow().getInsetsController();
+        if (controller == null) return;
+        int bars = WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars();
+        if (fullscreen) {
+            controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            controller.hide(bars);
+        } else {
+            controller.show(bars);
+        }
+    }
+
+    private void addFloatingHandle(FrameLayout parent) {
+        final int size = Ui.dp(this, 48);
+        FloatingHandleView.Listener listener = new FloatingHandleView.Listener() {
+            @Override
+            public void onDragStart() {
+                Toast.makeText(DeckActivity.this, "拖动悬浮球到想要的位置，松手保存", Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onMoved(int left, int top) {
+                int parentW = parent.getWidth();
+                int parentH = parent.getHeight();
+                if (parentW <= 0 || parentH <= 0) return;
+                DeckStore.setHandleCenter(DeckActivity.this,
+                        (left + size / 2f) / parentW, (top + size / 2f) / parentH);
+            }
+        };
+        FloatingHandleView handle = new FloatingHandleView(this, R.drawable.ic_fullscreen_exit, listener);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.START);
+        handle.setLayoutParams(lp);
+        handle.setOnClickListener(v -> exitFullscreen());
+        parent.addView(handle);
+        parent.post(() -> positionFloatingHandle(handle, parent));
+    }
+
+    private void positionFloatingHandle(FloatingHandleView handle, FrameLayout parent) {
+        if (handle.getParent() != parent) return;
+        int parentW = parent.getWidth();
+        int parentH = parent.getHeight();
+        if (parentW <= 0 || parentH <= 0) {
+            parent.post(() -> positionFloatingHandle(handle, parent));
+            return;
+        }
+        int size = Ui.dp(this, 48);
+        float fx = DeckStore.handleCenterX(this);
+        float fy = DeckStore.handleCenterY(this);
+        int left;
+        int top;
+        if (Float.isNaN(fx) || Float.isNaN(fy)) {
+            left = parentW - size - Ui.dp(this, 4);
+            top = Math.round(parentH * 0.56f - size / 2f);
+        } else {
+            left = Math.round(fx * parentW - size / 2f);
+            top = Math.round(fy * parentH - size / 2f);
+        }
+        int edge = Ui.dp(this, 2);
+        int maxLeft = Math.max(0, parentW - size);
+        int maxTop = Math.max(0, parentH - size);
+        left = Math.max(Math.min(edge, maxLeft), Math.min(maxLeft - edge, left));
+        top = Math.max(Math.min(edge, maxTop), Math.min(maxTop - edge, top));
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) handle.getLayoutParams();
+        lp.leftMargin = left;
+        lp.topMargin = top;
+        handle.setLayoutParams(lp);
     }
 
     private void addHeader() {
@@ -321,7 +495,7 @@ public final class DeckActivity extends Activity implements DeckController.Liste
         int capacity = DeckStore.visibleSlots(layout);
         List<DeckEntry> visible = controller.visibleEntries();
         for (int i = 0; i < capacity; i++) {
-            if (i < visible.size()) deckGrid.addView(buildCard(visible.get(i), layout));
+            if (i < visible.size()) deckGrid.addView(buildCard(visible.get(i), layout, false));
             else deckGrid.addView(buildPlaceholder(layout));
         }
         DeckController.Connection conn = controller.connectionState();
@@ -359,12 +533,16 @@ public final class DeckActivity extends Activity implements DeckController.Liste
         return frame;
     }
 
-    private View buildCard(DeckEntry entry, int layout) {
+    private View buildCard(DeckEntry entry, int layout, boolean fullscreen) {
         FrameLayout frame = new FrameLayout(this);
-        GradientDrawable bg = Ui.roundStroke(0xA6111B31, Ui.dp(this, 23), Ui.dp(this, 1), 0x3DFFFFFF);
-        frame.setBackground(bg);
-        frame.setClipToOutline(true);
-        frame.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        if (fullscreen) {
+            frame.setBackgroundColor(Color.BLACK);
+        } else {
+            GradientDrawable bg = Ui.roundStroke(0xA6111B31, Ui.dp(this, 23), Ui.dp(this, 1), 0x3DFFFFFF);
+            frame.setBackground(bg);
+            frame.setClipToOutline(true);
+            frame.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        }
 
         final android.view.TextureView texture = new android.view.TextureView(this);
         texture.setOpaque(true);
@@ -420,7 +598,7 @@ public final class DeckActivity extends Activity implements DeckController.Liste
         });
 
         boolean compact = layout == DeckStore.LAYOUT_SIX;
-        if (organizing) {
+        if (organizing && !fullscreen) {
             int topHeight = Ui.dp(this, 70);
             View topGradient = new View(this);
             GradientDrawable gg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
@@ -443,10 +621,16 @@ public final class DeckActivity extends Activity implements DeckController.Liste
             topBar.addView(name, nlp);
 
             int btnSize = compact ? 28 : 31;
+            ImageView full = Ui.iconButton(this, R.drawable.ic_fullscreen, 0x552A8E6E, btnSize, compact ? 6 : 7);
+            full.setContentDescription("全屏显示 " + entry.label);
+            full.setOnClickListener(v -> enterFullscreen(entry.id));
+            topBar.addView(full);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Ui.dp(this, btnSize), Ui.dp(this, btnSize));
+            blp.setMargins(Ui.dp(this, 4), 0, 0, 0);
             ImageView back = Ui.iconButton(this, R.drawable.ic_back, 0x55000000, btnSize, compact ? 6 : 7);
             back.setContentDescription("向 " + entry.label + " 发送返回键");
             back.setOnClickListener(v -> controller.sendBack(entry.id));
-            topBar.addView(back);
+            topBar.addView(back, blp);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(Ui.dp(this, btnSize), Ui.dp(this, btnSize));
             clp.setMargins(Ui.dp(this, 4), 0, 0, 0);
             ImageView close = Ui.iconButton(this, R.drawable.ic_close, 0x55B4233A, btnSize, compact ? 7 : 8);
@@ -463,12 +647,12 @@ public final class DeckActivity extends Activity implements DeckController.Liste
         LinearLayout loading = Ui.vertical(this);
         loading.setGravity(Gravity.CENTER);
         loading.setPadding(Ui.dp(this, 7), Ui.dp(this, 6), Ui.dp(this, 7), Ui.dp(this, 6));
-        loading.setBackgroundColor(0x66081228);
+        loading.setBackgroundColor(fullscreen ? 0xE60A1020 : 0x66081228);
         ProgressBar spinner = new ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
         spinner.setIndeterminate(true);
         spinner.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
         loading.addView(spinner, Ui.lp(Ui.dp(this, 24), Ui.dp(this, 24)));
-        TextView stateText = Ui.tv(this, "正在准备虚拟屏…", compact ? 10.5f : 12, Ui.TEXT, true);
+        TextView stateText = Ui.tv(this, "正在准备虚拟屏…", fullscreen ? 15f : (compact ? 10.5f : 12), Ui.TEXT, true);
         stateText.setGravity(Gravity.CENTER);
         stateText.setMaxLines(3);
         stateText.setEllipsize(TextUtils.TruncateAt.END);
@@ -477,7 +661,7 @@ public final class DeckActivity extends Activity implements DeckController.Liste
         loading.addView(stateText, stLp);
         FrameLayout.LayoutParams ldlp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        ldlp.setMargins(0, Ui.dp(this, organizing ? 39 : 6), 0, 0);
+        ldlp.setMargins(0, Ui.dp(this, fullscreen ? 0 : (organizing ? 39 : 6)), 0, 0);
         frame.addView(loading, ldlp);
 
         CardBinding binding = new CardBinding();
@@ -615,6 +799,20 @@ public final class DeckActivity extends Activity implements DeckController.Liste
         apps.setOnClickListener(v -> startActivity(new Intent(this, AppPickerActivity.class)));
         footer.addView(apps, new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1f));
 
+        TextView full = toolButton(R.drawable.ic_fullscreen, "全屏", false);
+        full.setContentDescription("全屏显示当前焦点应用");
+        full.setOnClickListener(v -> {
+            int target = controller.focusId();
+            if (target < 0) {
+                Toast.makeText(this, "请先添加应用", Toast.LENGTH_SHORT).show();
+            } else {
+                enterFullscreen(target);
+            }
+        });
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1f);
+        flp.setMargins(Ui.dp(this, 7), 0, 0, 0);
+        footer.addView(full, flp);
+
         TextView wake = toolButton(R.drawable.ic_refresh, "唤醒", false);
         wake.setOnClickListener(v -> {
             controller.wakeAll();
@@ -640,7 +838,7 @@ public final class DeckActivity extends Activity implements DeckController.Liste
     }
 
     private void updateStatus() {
-        if (statusPill == null) return;
+        if (statusPill != null) {
         DeckController.Connection conn = controller.connectionState();
         boolean enabled = controller.isEnabled();
         int live = controller.liveCount();
@@ -671,6 +869,7 @@ public final class DeckActivity extends Activity implements DeckController.Liste
             else detail = "已选 " + entries.size() + " 个应用 · 全部在线 · 点按卡片即可操作";
         } else detail = "正在启动 " + entries.size() + " 个应用…（" + live + " / " + entries.size() + " 在线）";
         statusDetail.setText(detail);
+        }
 
         for (CardBinding cb : cards) updateCard(cb);
     }

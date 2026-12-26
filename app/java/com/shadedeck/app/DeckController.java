@@ -191,7 +191,7 @@ final class DeckController {
         dummyHandler = new Handler(dummyThread.getLooper());
         serviceArgs = new Shizuku.UserServiceArgs(new ComponentName(ctx, com.shadedeck.app.server.DeckGuestService.class))
                 .daemon(false)
-                .version(2)
+                .version(3)
                 .processNameSuffix("deck")
                 .tag("ShadeDeckGuest")
                 .debuggable(false);

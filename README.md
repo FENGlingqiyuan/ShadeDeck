@@ -1,4 +1,4 @@
-# 幕控台 · ShadeDeck v1.0.0
+# 幕控台 · ShadeDeck v1.1.0
 
 **简体中文** | [English](README_EN.md)
 
@@ -6,11 +6,18 @@
 通过 Shizuku 启动 shell 侧服务，为每个应用创建独立的 **TRUSTED 虚拟屏**；画面由 SurfaceFlinger 直接合成进卡片，触控和返回键再注入回对应虚拟屏。不是截屏轮播，也不是系统的小窗 / 分屏。
 
 **GitHub 仓库：** https://github.com/639469715/ShadeDeck  
-**发布页 / Releases：** https://github.com/639469715/ShadeDeck/releases/tag/v1.0.0
+**发布页 / Releases：** https://github.com/639469715/ShadeDeck/releases
 
 ![幕控台实机模拟器截图总览](docs/screenshots/overview.png)
 
 > 图中是 Android 16（API 36）模拟器上的真实运行画面：6 个同时运行的第三方/系统应用、四格、六格、铺满焦点切换，以及被加入系统下拉快捷设置后的「幕控台」磁贴。
+
+### v1.1.0 更新
+
+- **修复虚拟屏内软键盘点按键就收起**：控制台 `DeckActivity` 窗口设为 `FLAG_NOT_FOCUSABLE`——仍然正常接收触摸，但不会因一次真实触摸把系统窗口/输入法焦点抢回主屏。已复现 v1.0.0 键盘弹出后点一个字母就收起；v1.1.0 在开启 per-display focus 的 Android 15 模拟器上连续输入 `qweer`，键盘始终保持显示。旧版覆盖安装即可。
+- **新增全屏模式**：控制中心底部新增 **全屏** 按钮（整理模式下每张卡片也有全屏按钮）。全屏后同一块虚拟屏铺满手机屏幕，隐藏状态栏、导航栏和幕控台栏；它仍然是幕控台里的后台虚拟屏，不是把应用真正切到主屏。
+- **全屏悬浮球**：全屏后右侧有半透明小悬浮球。**点按退出全屏**；**长按约 0.3 秒后拖动**可改变位置，松手后记住位置，重新进入全屏仍在原位。系统返回键会交给当前焦点的虚拟应用（例如先收起虚拟键盘），退出全屏请点悬浮球。
+- **铺满 ≠ 全屏**：铺满只是在控制中心的内容区内放大；全屏才是占满整块屏幕并隐藏幕控台界面。
 
 ---
 
@@ -31,9 +38,9 @@
 
 | 文件 | 说明 |
 |---|---|
-| [ShadeDeck-v1.0.0.apk](dist/ShadeDeck-v1.0.0.apk) | **幕控台 APK**，100,010 字节，v3 签名已验证，可直接安装 |
-| [幕控台.7z](dist/幕控台.7z) | 整合包：幕控台 APK + 完整源码压缩包 |
-| [源码ShadeDeck-v1.0.0-source.zip](dist/源码ShadeDeck-v1.0.0-source.zip) | 完整可构建源码、资源、Shizuku 依赖 jar、截图与文档（不含构建密钥和 build 临时目录） |
+| [ShadeDeck-v1.1.0.apk](dist/ShadeDeck-v1.1.0.apk) | **当前版本 APK**（versionCode 2），v3 签名已验证，可直接覆盖安装 v1.0.0 |
+| [源码ShadeDeck-v1.1.0-source.zip](dist/源码ShadeDeck-v1.1.0-source.zip) | 当前版本完整可构建源码、资源、Shizuku 依赖 jar、截图与文档（不含密钥和 build 临时目录） |
+| [ShadeDeck-v1.0.0.apk](dist/ShadeDeck-v1.0.0.apk) / [旧版源码包](dist/源码ShadeDeck-v1.0.0-source.zip) | 历史版本；[幕控台.7z](dist/幕控台.7z) 为旧版 APK + 旧版源码整合包 |
 | [overview.png](docs/screenshots/overview.png) | 运行截图总览；单张原图见 `docs/screenshots/` |
 
 **运行前置：** 从 [RikkaApps/Shizuku 官方 Releases](https://github.com/RikkaApps/Shizuku/releases) 或 [Shizuku 官网](https://shizuku.rikka.app/) 安装 Shizuku（本文验证版本为 v13.6.0）。本仓库不附带第三方 Shizuku APK。
@@ -41,8 +48,8 @@
 校验值（SHA-256）：
 
 ```text
-ShadeDeck-v1.0.0.apk
-BE9A517CCF5F5012C3E7B30766AD7398193E1630651A17EFCAAF838437370F15
+ShadeDeck-v1.1.0.apk（最终构建以实际文件校验值为准）
+D352C6E8603C5A2A74A6D1A9FCEF6550A221698696B77C91FE48EA6665B5FD06
 
 Shizuku v13.6.0 官方 release APK（在 RikkaApps/Shizuku Releases 下载后核对）
 6E273AB0E991C4E79BC8B1BBB9B9DD739CCAC1A8712A541A214078886B7B790F
@@ -52,10 +59,10 @@ APK 信息：
 
 ```text
 package      com.shadedeck.app
-versionName  1.0.0 (versionCode 1)
+versionName  1.1.0 (versionCode 2)
 minSdk       34  (Android 14)
 targetSdk    36  (Android 16)
-compileSdk   37
+compileSdk   35
 签名证书     CN=ShadeDeck, O=ShadeDeck, C=CN (RSA-2048，自签名)
 证书 SHA-256 03526cc2acd4b5c7e9fc71dda8d9cf1e04fa39eaa5e7ed66cf4b6c6a49c9839d
 ```
@@ -69,7 +76,7 @@ compileSdk   37
 ### 3.1 准备
 
 1. 一台 Android 14 及以上手机。
-2. 安装官方 [Shizuku](https://github.com/RikkaApps/Shizuku/releases)（若已装可跳过）和 [ShadeDeck-v1.0.0.apk](dist/ShadeDeck-v1.0.0.apk)。建议允许「幕控台」的通知权限，否则后台运行时不会显示常驻通知。
+2. 安装官方 [Shizuku](https://github.com/RikkaApps/Shizuku/releases)（若已装可跳过）和 [ShadeDeck-v1.1.0.apk](dist/ShadeDeck-v1.1.0.apk)。建议允许「幕控台」的通知权限，否则后台运行时不会显示常驻通知。
 3. **启动 Shizuku**（每次手机重启后都要重新启动一次）：
    - 在 Shizuku 内按“通过无线调试启动”的向导操作；或
    - 按 Shizuku 内“通过电脑连接启动”的指引，用 ADB 执行它显示的启动命令。
@@ -121,16 +128,28 @@ compileSdk   37
 - **应用自身返回键**放在整理模式里，而不是一直覆盖卡片的右上角；整理模式截图见 [deck-organize.png](docs/screenshots/deck-organize.png)。
 - 默认只实现**单指触控**。双指缩放/多指手势、外接鼠标、实体键盘没有实现，见限制。
 
-### 4.3 启动 / 收起 / 停止
+### 4.3 全屏模式与悬浮球
+
+- **进入全屏**：点控制中心底部工具条的 **全屏**（豆绿色四角图标）。它会全屏显示当前焦点应用：在 **铺满 · 单屏** 布局中就是焦点条选中的应用；其他布局默认是最近一次焦点应用（要指定四格/六格里的某个应用，点 **整理** 后点该卡片顶部的绿色全屏按钮即可）。
+- **到的是什么**：全屏只是把**同一块虚拟屏**调整到手机屏幕宽高比并铺满整个窗口，同时隐藏幕控台标题、布局栏、底部工具条和系统状态栏/导航栏。应用仍运行在原来的虚拟屏里，由幕控台显示和接收触控；**不是把真实应用切到手机主屏，也不是系统全屏**。
+- **半透明悬浮球**：全屏后右侧边缘会出现一个半透明圆形小把手（默认在约 56% 高度处）。
+  - **点按**一次：退出全屏，回到控制中心。
+  - **长按约 0.3 秒后拖动**：可移到屏幕内任意位置（有触感反馈和提示），松手后位置会保存，下次进入全屏仍使用该位置。
+  - 悬浮球设置了系统手势排除区域，靠边放时拖动不易被返回手势抢走。
+- **退出方式**：点悬浮球退出全屏；全屏时在通知里点“全部停止”会停止全部虚拟屏并回到普通控制台。
+- 全屏状态下，托管的其它应用继续在后台虚拟屏运行；退出全屏后返回进入前的布局与页面。
+- `全屏` 与 `铺满` 的区别：`铺满` 只放大卡片到控制中心内容区，幕控台栏和系统栏仍在；`全屏` 才真正占满整块屏幕。全屏按钮见 [全屏截图](docs/screenshots/deck-fullscreen.png)。
+
+### 4.4 启动 / 收起 / 停止
 
 - **首页：“启动并打开控制中心”**：写入运行开关、启动前台服务、连接虚拟屏服务并打开控制中心。
 - **控制中心右上角电源按钮**：关闭全部显示。释放所有虚拟屏、强制停止托管的 App、停止前台服务并返回首页。已实测停止后 ShadeDeck 虚拟屏数量为 0。
 - **底部“收起”**：只关闭控制中心界面；前台服务和 6 个虚拟屏继续运行。隐藏期间虚拟屏输出接到一个常驻的 1×1 `ImageReader` 占位 Surface 上，所以应用仍在后台绘制/运行；再次打开会重接回 `TextureView`。已实测收起后 `dumpsys display` 仍显示 ShadeDeck-1…6，`DeckService` 的 `isForeground=true`。
 - **唤醒**：向所有托管虚拟屏重新发送启动 Intent，把各自的任务带回前台。适合应用被内部返回键退到黑屏时使用。
 - **应用**：打开应用选择页；返回后布局自动刷新。
-- **系统返回键**：在控制中心里按系统返回只会收起控制中心，不会停止后台虚拟屏。
+- **系统返回键（软键盘修复带来的取舍）**：为让虚拟键盘打字时不再被抢焦点，控制中心窗口不可获焦，因此系统返回键会交给当前获得焦点的虚拟应用（通常是收起虚拟键盘或返回应用内），**不会退出控制中心**。退出控制中心请点底部 **收起**（或点通知）；`整理` 里的 `‹` 仍向具体虚拟屏注入返回键；退出全屏请点悬浮球。
 
-### 4.4 应用选择页
+### 4.5 应用选择页
 
 - 列出带 Launcher 入口的已安装应用（不列出幕控台自己）；支持按应用名或包名搜索。
 - 点按加入，再点按移除；最多 6 个；计数 `n / 6`。
@@ -143,7 +162,7 @@ compileSdk   37
 ```text
 App 进程（com.shadedeck.app，普通应用 uid）
   MainActivity / AppPickerActivity      设置、授权、选应用、排序
-  DeckActivity                          控制中心 UI、TextureView、触控坐标映射
+  DeckActivity                          控制中心 UI、TextureView、触控坐标映射（窗口 FLAG_NOT_FOCUSABLE）
   DeckController                        会话状态、Surface/触控/生命周期编排
   DeckService                           前台服务，防后台被杀
   DeckTileService                       系统快捷设置磁贴入口
@@ -167,6 +186,8 @@ Shell 进程（uid 2000，由 Shizuku bindUserService 启动）
 - **画面零拷贝式转接**：`VirtualDisplay` 的输出 Surface 就是卡片 `TextureView` 的 `SurfaceTexture`；切换布局时用 `VirtualDisplay.resize`，调整逻辑分辨率到与卡片同宽高比、约 400dp 逻辑宽度的“正常手机尺寸”，以保留第三方应用的正常排版。`TextureView` 需要由应用侧 `setDefaultBufferSize` 对齐虚拟屏输出尺寸，否则 Android 会按 1:1 绘制导致裁切（已修复）。
 - **保活与防孤儿**：收起到后台用 1×1 dummy `ImageReader` 接住画面，避免 `setSurface(null)` 后黑屏；宿主进程死亡时 shell 进程通过 `linkToDeath` 自动清理所有虚拟屏和托管应用，避免虚拟屏越积越多。已实测 `am force-stop com.shadedeck.app` 后 guest 进程退出、ShadeDeck 虚拟屏数量归零。
 - **并行冷启动**：`am start -W` 是阻塞的，放到独立的启动线程池并行执行；6 个应用在模拟器上从逐个串行约二十多秒降到约 10 秒全部就绪，先完成的应用先显示画面。
+- **软键盘焦点保护（v1.1.0）**：根因不是按键注入失败，而是控制中心的可获焦窗口在被真实触摸时把系统窗口/IME 焦点切回主屏，虚拟屏的本地键盘随即消失。修复是给 `DeckActivity` 加 `FLAG_NOT_FOCUSABLE`：窗口仍然接收所有触摸，但不再参与窗口焦点竞争。没有使用 `STEAL_TOP_FOCUS_DISABLED`/`FLAG_NO_FOCUS_CHANGE`，因为实测这组标志会让虚拟屏无法获得 IME 焦点、键盘根本弹不出来。取舍是系统返回键会发给当前焦点的虚拟应用，退出控制中心请用底部 **收起**。
+- **全屏与悬浮球（v1.1.0）**：全屏不新建 Activity、不把应用切到主屏，只把同一虚拟屏 `resize` 到手机屏幕宽高比、隐藏系统栏并在 `DeckActivity` 的独立全屏层中用 `TextureView` 全屏绘制。半透明小球是同一窗口里的 `FloatingHandleView`（无需额外悬浮窗权限）；点按退出，长按 0.3 秒后拖动并保存归一化位置。
 - **本地隐私**：APK 不声明 `INTERNET` 权限，无广告、无统计、无网络上传；配置只存在本机 `SharedPreferences`。
 
 ---
@@ -178,14 +199,14 @@ Shell 进程（uid 2000，由 Shizuku bindUserService 启动）
 1. **不在系统原生下拉栏内部嵌入**：原生下拉栏里只有「幕控台」快捷磁贴；点开后是独立控制中心（相当于从顶部下拉一步进入的全屏浮层体验，外观与你的 vivo 控制中心相似，但不是 OriginOS 的系统面板组件）。
 2. **没有在 vivo / OriginOS 实体手机上验证**。vivo 系统对虚拟屏、后台启动、自启动、关联启动、无线调试、Shizuku 后台保持可能有更严格限制；不同 ROM 版本表现可能不同。需要你在实体机上安装后根据实际情况调整权限/后台策略。
 3. **只支持单指触控**。点击、拖动、滑动已验证；双指缩放/旋转、多指手势、鼠标滚轮、实体键盘、外接显示器没有实现或验证。
-4. **虚拟屏里的文字输入未打通**：点击卡片里的输入框可以让应用获得焦点（例如 Messaging 的收件人输入框出现光标），但在本次 Android 16 AOSP 模拟器上 LatinIME 软键盘最终没有在虚拟屏内显示出来（窗口已创建且 `IME policy LOCAL` 生效，但 `mIsInputViewShown=false`）。因此**目前不能依赖卡片内软键盘打字**；这是明确的功能缺口，不算通过项。建议使用已有列表/按钮/手势能完成的操作，例如打开会话、看列表、切页、时钟/日历等。
+4. **虚拟屏里的文字输入（v1.1.0 已修复，尚待 vivo 实机确认）**：v1.0.0 在开启 per-display focus 的 Android 15 模拟器上可复现“键盘弹出后点一个字母就收起”。v1.1.0 把 `DeckActivity` 设为 `FLAG_NOT_FOCUSABLE` 后，连续点击虚拟键盘输入 `qweer` 时键盘保持显示，字符进入 Messaging 收件人输入框（见 7.1）。但标准 AOSP 模拟器默认 `config_perDisplayFocusEnabled=false`，根本不显示虚拟屏本地 IME；测试时额外用 root 安装了只用于开启该开关的 RRO（不属于 APK/发行物）。你的 vivo 真机仍请覆盖安装后确认；不同厂商输入法和 ROM 可能有差异。软键盘以外的文本注入、剪贴板、实体键盘仍未实现。
 5. **不是“应用分身”**：同一个包只允许添加一次；`am start --display` 可能把该应用已有的任务拉到虚拟屏里，而不是额外创建独立账号/数据副本。部分单实例 App 可能把原任务带走。
 6. **移除 / 停止全部会 `force-stop` 对应包**：主屏幕上该包的进程和任务也会被停掉（数据不清除）。这是为了避免虚拟屏销毁后任务逃到主屏。停止前请注意其他屏幕上是否有该应用未保存的内容。
 7. **没有应用保活白名单/休眠管理**：收起时所有已选应用（包括四格下未显示的 2 个）仍持续渲染，可能耗电；需要不用的应用请在整理模式 `×` 移除，或右上角电源关闭全部显示。
 
 ### 6.2 兼容性
 
-- 测试环境为 **Android 16（API 36）AOSP x86_64 模拟器、1080×2400 420dpi、WHPX 加速、软件渲染**；没有可用实体手机。Android 14/15 实机理论上允许（已按 `Build.VERSION.SDK_INT >= 34` 处理 OWN_FOCUS 等），但未验证。
+- 没有可用实体手机。v1.0.0 基线在 **Android 16（API 36）AOSP x86_64 模拟器**测试；v1.1.0 回归在 **Android 15（API 35）AOSP x86_64 模拟器、1080×2400 420dpi、WHPX 加速、软件渲染**测试。Android 15 模拟器默认关闭 per-display focus（本地 IME 不工作），键盘修复测试额外安装了开启 `config_perDisplayFocusEnabled` 的测试 RRO（仅测试，不属于 APK）。Android 14/15 实机理论上允许（已按 `Build.VERSION.SDK_INT >= 34` 处理 OWN_FOCUS 等），但未验证，OriginOS 未测试。
 - 第三方 App 对虚拟屏的兼容性差异很大：
   - 一些 App 会检测到非默认显示、限制截屏/录屏、隐藏黑屏（FLAG_SECURE）、或要求真实设备/Play Integrity，可能显示黑屏、退出或报错；
   - 银行、支付、DRM 视频、部分登录/扫码/推送/自更新页面可能无法正常使用；
@@ -195,7 +216,44 @@ Shell 进程（uid 2000，由 Shizuku bindUserService 启动）
 
 ---
 
-## 7. 本次实际测试记录
+## 7. 实际测试记录
+
+### 7.1 v1.1.0 键盘修复、全屏与悬浮球（Android 15）
+
+环境：Windows + Android SDK Platform 35 / Build-Tools 35.0.0；Android 15（API 35）AOSP x86_64 模拟器（`sdk_phone64_x86_64`，1080×2400 420dpi，WHPX + 软件渲染）；Shizuku v13.6.0（ADB 启动，uid 2000）；`ShadeDeck-v1.1.0.apk`（versionCode 2，SHA-256 `D352C6E8603C5A2A74A6D1A9FCEF6550A221698696B77C91FE48EA6665B5FD06`）。测试日期：2026-12-26。
+
+> 测试用系统开关只影响模拟器系统：AOSP 模拟器默认 `config_perDisplayFocusEnabled=false`，此时 API 35 完全不会显示非默认屏的本地键盘（v1.0/v1.1 都一样）。为复现用户真机上已出现的虚拟屏内键盘，本次用 root 安装并启用了一个仅把该 bool 改为 `true` 的 framework RRO；该测试 overlay 没有打进 APK 或发行包。没有它，本模拟器上无法验证键盘修复。
+
+| 测试项 | 结果 |
+|---|---|
+| v1.0.0 复现键盘 bug（已开启 per-display focus） | 复现：点 Messaging 收件人输入框后 LatinIME 在虚拟屏内显示（`mIsInputViewShown=true`，`mCurTokenDisplayId=10`）；点一下键盘字母 `q` 后 `mIsInputViewShown=false`、`mCurClient` 回到幕控台主屏窗口，键盘消失 |
+| v1.1.0 软键盘连续输入 | **通过**：点输入框后键盘显示；连续点 `q w e e r` 五个键，输入框显示 `qweer`，键盘仍显示。`dumpsys input_method`：`mShowInputRequested=true`、`mIsInputViewShown=true`、`mCurTokenDisplayId=14`，`mCurClient` 仍是 Messaging 显示 14。截图 [deck-ime.png](docs/screenshots/deck-ime.png) |
+| 键盘修复回归 | 通过：`FLAG_NOT_FOCUSABLE` 下幕控台底栏 **全屏** 仍响应；虚拟屏内 `+` FAB、输入框、键盘按键都正常收到触控；关闭键盘后再返回可回到会话列表 |
+| 全屏模式 | 通过：点底栏 **全屏** 后日志 `resize key=1 720x1600@288`（同一虚拟屏，不是新建 Activity/主屏应用）；状态栏、导航栏和幕控台栏隐藏，Messaging 画面铺满整屏；见 [deck-fullscreen.png](docs/screenshots/deck-fullscreen.png) |
+| 全屏悬浮球（默认） | 通过：右侧约 56% 高度出现半透明深色小圆球（退出全屏四角图标），可透出底下的白色画面 |
+| 点悬浮球退出全屏 | 通过：点按后恢复到「铺满 · 单屏」控制台，状态栏/底栏全部回来，应用仍运行在同一虚拟屏 |
+| 长按后拖动悬浮球 | 通过：`input draganddrop 1005 1357 389 838 1000` 后球移动到新位置；移动后截图 [deck-fullscreen-moved.png](docs/screenshots/deck-fullscreen-moved.png)；X=Y 边界 clamp 正常 |
+| 悬浮球位置保存 | 通过：拖动后点球退出、再点 **全屏** 进入，球回到相同的归一化位置（约实际像素 389,838）；再次拖动回右侧 `1005,1357` 后截图 [deck-fullscreen.png](docs/screenshots/deck-fullscreen.png) |
+| 系统返回键（修复取舍） | 实测返回键在虚拟屏有焦点时由 guest 消费：第一次隐藏键盘，第二次从编辑页返回会话列表；不会退出控制台或全屏。退出控制台用 **收起**，退出全屏点悬浮球 |
+| 测试 overlay 以外的系统改动 | 无。测试 overlay 未打进 APK/发行包；构建前已清理测试环境，APK 只含幕控台自身代码 |
+
+关键日志/状态：
+
+```text
+I/ShadeDeckSvc: display created key=1 id=14 720x1143@288 flags=0x4cc9
+I/ShadeDeckSvc: IME policy LOCAL display=14
+I/ShadeDeck: session started id=1 display=14 720x1143@288 initialHost=true
+I/ShadeDeck: launch finished id=1 ok=true state=RUNNING
+I/ShadeDeckSvc: input injection API ready
+(键盘弹出后，连续点 q w e e r)
+mCurClient=ClientState{... mUid=10113 ... mSelfReportedDisplayId=14} mCurSeq=56
+mCurTokenDisplayId=14
+mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+mIsInputViewShown=true mStatusIcon=0
+I/ShadeDeckSvc: resize key=1 720x1600@288   ← 全屏仍是 key=1 同一虚拟屏
+```
+
+### 7.2 v1.0.0 基线测试（Android 16，仅作历史记录）
 
 环境：Windows + Android SDK Platform 37 / Build-Tools 37.0.0，Android Emulator API 36（`sdk_phone64_x86_64`），Shizuku v13.6.0（ADB 启动，`shizuku_server` uid 2000，弹窗选择 Allow all the time），幕控台 `com.shadedeck.app` 1.0.0（先 `adb install -r`）。测试日期：2026-12-17。
 
@@ -216,7 +274,7 @@ Shell 进程（uid 2000，由 Shizuku bindUserService 启动）
 | 宿主进程异常死亡清理 | 通过：`am force-stop com.shadedeck.app` 后 guest 进程退出，ShadeDeck 虚拟屏数量 = 0；日志出现 `host died; cleaning up all screens and exiting` / `resetAll released=6` |
 | 下拉快捷设置磁贴 | 通过：系统快捷设置中出现「幕控台」磁贴；点按后 `topResumedActivity=com.shadedeck.app/.DeckActivity` |
 | 并行冷启动计时 | 6 个会话约 1.8 秒全部创建开始启动；几秒后各应用陆续报告启动完成，约 10 秒全部就绪 |
-| 虚拟屏内软键盘 / 打字 | **未通过/未实现稳定链路**：可聚焦，键盘未在卡片内显示；限制见 6.1 |
+| 虚拟屏内软键盘 / 打字 | **v1.0.0 未通过**：此环境默认关闭 per-display focus，键盘未在卡片内显示。v1.1.0 已在开启该开关的 API 35 环境修复并验证，见 7.1 |
 | 实体 vivo 手机 / Android 14 真机 / 第三方商业 App（微信、银行等） | 未测试 |
 
 测试日志（原始摘要）：
@@ -237,7 +295,7 @@ W/ShadeDeckSvc: host died; cleaning up all screens and exiting
 I/ShadeDeckSvc: resetAll released=6
 ```
 
-> 以上全部在 Android 16 AOSP 模拟器上实测；“通过”不代表在 vivo/其他厂商 ROM 或所有第三方 App 上都能得到相同结果。
+> 7.2 为 v1.0.0 在 Android 16 AOSP 模拟器上的历史实测；v1.1.0 的新功能与键盘修复见 7.1。“通过”不代表在 vivo/其他厂商 ROM 或所有第三方 App 上都能得到相同结果。
 
 ---
 
@@ -248,20 +306,20 @@ I/ShadeDeckSvc: resetAll released=6
 要求：
 
 - JDK 17+（本机用 Java 21，javac 指定 `-source/-target 17`）
-- Android SDK：Platform `android-37.0`（或 `android-37`）、Build-Tools `37.0.0`
+- Android SDK：Platform `android-35` 或更高、Build-Tools `35.0.0` 或更高（脚本会自动在 `android-37.0 / android-37 / android-36 / android-35` 和 Build-Tools `37.0.0 / 36.1.0 / 36.0.0 / 35.0.0` 中选择）
 - `libs/` 已包含来自 Shizuku 官方 release 的 4 个 Apache-2.0 运行库 jar：`shizuku-api.jar`、`shizuku-provider.jar`、`shizuku-shared.jar`、`shizuku-aidl.jar`
 
 PowerShell（Windows）：
 
 ```powershell
 # 先把工程放到纯 ASCII 路径，或创建目录联接；aapt2 对含中文的参数路径可能无法打开。
-# 例：工程在 E:\ShadeDeck，SDK 在 E:\AndroidSdk
-$env:ANDROID_SDK_ROOT = 'E:\AndroidSdk'
+# 例：工程在 E:\ShadeDeck，SDK 在 C:\Android\Sdk
+$env:ANDROID_SDK_ROOT = 'C:\Android\Sdk'
 powershell -NoProfile -ExecutionPolicy Bypass -File E:\ShadeDeck\tools\build.ps1
-# 产物：dist\ShadeDeck-v1.0.0.apk
+# 产物：dist\ShadeDeck-v1.1.0.apk
 ```
 
-说明：`tools/build.ps1` 里默认 SDK 路径是 `E:\AndroidSdk`，并假定 `platforms/android-37.0/android.jar`（新 SDK 包名）或 `platforms/android-37/android.jar` 存在；如需别的路径，设置 `ANDROID_SDK_ROOT`。密钥首次运行时用 `keytool` 生成在 `keys/shadedeck.keystore`（口令写在构建脚本中，仅用于本地自签名，不是发布密钥）；若要发布到应用商店请换自己的正式密钥。
+说明：`tools/build.ps1` 会优先读取 `ANDROID_SDK_ROOT`，未设置时自动尝试 `C:\Android\Sdk` 和 `E:\AndroidSdk`；它会在已安装的 Platform `android-37.0 / android-37 / android-36 / android-35` 与 Build-Tools `37.0.0 / 36.1.0 / 36.0.0 / 35.0.0` 中挑选可用项。v1.1.0 APK 实际使用 Platform 35 + Build-Tools 35.0.0 编译，targetSdk 仍为 36。密钥首次运行时用 `keytool` 生成在 `keys/shadedeck.keystore`（口令写在构建脚本中，仅用于本地自签名，不是发布密钥）；若要发布到应用商店请换自己的正式密钥。
 
 ### 目录结构
 
@@ -280,6 +338,7 @@ shadedeck/
 │  │  ├─ DeckTileService.java       快捷设置磁贴
 │  │  ├─ DeckStore.java / DeckEntry.java  本地配置
 │  │  ├─ DeckBackgroundView.java / Ui.java  自绘背景和设计系统
+│  │  ├─ FloatingHandleView.java    全屏半透明悬浮球（点按退出、长按拖动）
 │  │  └─ server/DeckGuestService.java  shell uid 2000 侧特权服务
 │  └─ res/                          图标、主题、颜色、字符串
 ├─ libs/                            Shizuku API jar（Apache-2.0）
@@ -303,10 +362,10 @@ shadedeck/
 按对原需求的贴近程度，优先级建议：
 
 1. **把原生下拉面板体验做成真正的系统集成**：需要 root/ROM 修改/LSPosed，或接受“下拉磁贴 + 独立控制面板”的路线；后者已经是当前 APK。
-2. **软键盘 / 文本输入**：定位 Android 16 virtual display 上 InputMethodService 的显示条件，或做一个宿主输入法桥（把宿主输入的文本转 KEYCODE/输入命令注入 guest）。
+2. **软键盘 / 文本输入后续**：v1.1.0 的焦点修复已在开启 per-display focus 的 Android 15 模拟器上验证；请在 vivo/OriginOS 真机和其他厂商输入法上确认。剪贴板、宿主实体键盘转发和非键盘文本注入仍未实现。
 3. **多指手势与实体键盘**：扩展 AIDL 支持多 pointer MotionEvent；补 host 键盘事件转发。
 4. **真机适配与性能**：在目标 vivo/OriginOS 机型上验证后台存活、虚拟屏 flags、无线调试/Shizuku 启动步骤；按 ROM 调整省电/自启动引导；可选降低后台挂起应用的渲染频率。
-5. **自定义布局编辑器**：拖拽卡片任意跨行/跨列、由用户调每卡比例，而不是当前三套全局布局预设。
+5. **自定义布局编辑器**：拖拽卡片任意跨行/跨列、由用户调每卡比例，而不是当前四格 / 六格 / 铺满三套全局布局预设。
 
 ---
 

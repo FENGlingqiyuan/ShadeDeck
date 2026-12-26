@@ -22,6 +22,8 @@ final class DeckStore {
     private static final String K_LAYOUT = "layout";
     private static final String K_FOCUS = "focus_id";
     private static final String K_ENABLED = "enabled";
+    private static final String K_HANDLE_X = "handle_center_x";
+    private static final String K_HANDLE_Y = "handle_center_y";
 
     private DeckStore() {}
 
@@ -105,6 +107,21 @@ final class DeckStore {
 
     static void setFocusId(Context c, int id) {
         prefs(c).edit().putInt(K_FOCUS, id).apply();
+    }
+
+    /** Normalized center of the fullscreen handle; Float.NaN means "use default docked position". */
+    static float handleCenterX(Context c) {
+        return prefs(c).getFloat(K_HANDLE_X, Float.NaN);
+    }
+
+    static float handleCenterY(Context c) {
+        return prefs(c).getFloat(K_HANDLE_Y, Float.NaN);
+    }
+
+    static void setHandleCenter(Context c, float nx, float ny) {
+        if (Float.isNaN(nx) || Float.isNaN(ny) || Float.isInfinite(nx) || Float.isInfinite(ny)) return;
+        prefs(c).edit().putFloat(K_HANDLE_X, Math.max(0f, Math.min(1f, nx)))
+                .putFloat(K_HANDLE_Y, Math.max(0f, Math.min(1f, ny))).apply();
     }
 
     static boolean isEnabled(Context c) {
